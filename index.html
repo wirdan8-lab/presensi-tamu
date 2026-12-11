@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Presensi & Buku Hadir Peserta</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+      transition: all 0.2s ease-in-out;
+    }
+    .btn-gradient:hover {
+      background: linear-gradient(135deg, #0f766e 0%, #047857 100%);
+      transform: translateY(-1px);
+    }
+
+    @media print {
+      body { background: white; color: black; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .buku-card { break-inside: avoid; page-break-inside: avoid; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20 md:pb-10">
+
+  <!-- TOP HEADER -->
+  <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          <i class="fa-solid fa-clipboard-user"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-800 text-sm md:text-base leading-tight">Presensi Rapat</h1>
+          <p class="text-xs text-slate-500 font-medium">Sistem Presensi dan Buku Tamu</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation & Login Indicator -->
+      <div class="flex items-center space-x-2">
+        <span id="userInfo" class="hidden text-xs font-semibold px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">
+          <i class="fa-solid fa-user-shield mr-1"></i> Admin
+        </span>
+        <button id="btnAdminToggle" onclick="openLoginModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          <i class="fa-solid fa-lock mr-1"></i> Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- ANNOUNCEMENT BANNER -->
+    <section id="announcementContainer" class="mb-6 hidden no-print space-y-3">
+      <!-- Injected dynamically -->
+    </section>
+
+    <!-- 1. PUBLIC PRESENSI FORM VIEW -->
+    <section id="viewPresensiForm" class="space-y-6">
+      <div class="glass-card rounded-2xl p-6 border border-slate-200">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <h2 class="text-xl font-bold text-slate-800 flex items-center">
+            <i class="fa-solid fa-pen-to-square text-teal-600 mr-2"></i> Form Kehadiran Peserta
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Silakan lengkapi data diri Anda dengan teliti.</p>
+        </div>
+
+        <form id="formPresensi" onsubmit="handlePresensiSubmit(event)" class="space-y-5">
+          
+          <!-- Pilih Event -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Acara / Event Rapat <span class="text-red-500">*</span></label>
+            <select id="inputEventId" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white text-sm font-medium text-slate-700">
+              <option value="">-- Pilih Event --</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Nama Lengkap -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Lengkap <span class="text-red-500">*</span></label>
+              <input type="text" id="inputNama" required placeholder="Contoh: Ahmad Subagja" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+
+            <!-- Tanggal Lahir -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tanggal Lahir <span class="text-red-500">*</span></label>
+              <input type="date" id="inputTanggalLahir" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+
+            <!-- Jenis Kelamin -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Jenis Kelamin <span class="text-red-500">*</span></label>
+              <select id="inputGender" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white text-sm">
+                <option value="Laki-Laki">Laki-Laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+
+            <!-- No WhatsApp -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">No. HP / WA Active <span class="text-red-500">*</span></label>
+              <input type="tel" id="inputNoWa" required placeholder="08123456789" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+          </div>
+
+          <!-- Alamat Lengkap & RT/RW -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Alamat Rumah <span class="text-red-500">*</span></label>
+              <input type="text" id="inputAlamat" required placeholder="Nama Jalan / Gang / No Rumah" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">RT</label>
+              <input type="text" id="inputRT" placeholder="001" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">RW</label>
+              <input type="text" id="inputRW" placeholder="005" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Pekerjaan -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Pekerjaan / Profesi <span class="text-red-500">*</span></label>
+              <input type="text" id="inputPekerjaan" required placeholder="PNS, Wiraswasta, Guru, Ibu Rumah Tangga, dsb." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+
+            <!-- Aktivitas Sosial Keagamaan -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Aktivitas Sosial / Keagamaan</label>
+              <input type="text" id="inputAktivitas" placeholder="Pengurus Remaja, Kader PKK, Takmir, Organisasi Pemuda" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+            </div>
+          </div>
+
+          <!-- Pesan & Kesan -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Pesan & Kesan untuk Acara Ini</label>
+            <textarea id="inputPesanKesan" rows="2" placeholder="Tuliskan harapan atau usulan Anda..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm"></textarea>
+          </div>
+
+          <!-- Status Kehadiran -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Konfirmasi Kehadiran <span class="text-red-500">*</span></label>
+            <div class="flex items-center space-x-6">
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="radio" name="statusKehadiran" value="Hadir" checked class="w-4 h-4 text-teal-600 focus:ring-teal-500">
+                <span class="ml-2 text-sm font-semibold text-slate-700"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> Hadir Langsung</span>
+              </label>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="radio" name="statusKehadiran" value="Ijin" class="w-4 h-4 text-amber-600 focus:ring-amber-500">
+                <span class="ml-2 text-sm font-semibold text-slate-700"><i class="fa-solid fa-envelope-open text-amber-500 mr-1"></i> Ijin Tidak Hadir</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Upload Foto / Take Photo -->
+          <div class="bg-teal-50/60 p-4 rounded-xl border border-teal-100">
+            <label class="block text-xs font-bold uppercase tracking-wider text-teal-800 mb-1.5">
+              <i class="fa-solid fa-camera text-teal-600 mr-1"></i> Upload Foto Profil Diri / Swafoto <span class="text-red-500">*</span>
+            </label>
+            <p class="text-xs text-slate-500 mb-3">Foto akan ditampilkan pada Buku Kenangan Acara.</p>
+            
+            <div class="flex flex-col md:flex-row items-center gap-4">
+              <input type="file" id="inputFoto" accept="image/*" capture="environment" onchange="handleImagePreview(event)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer">
+              
+              <!-- Preview Image -->
+              <div id="previewContainer" class="hidden shrink-0">
+                <img id="imgPreview" src="" alt="Preview" class="w-20 h-24 object-cover rounded-lg border-2 border-teal-500 shadow-sm">
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="pt-2">
+            <button type="submit" id="btnSubmitPresensi" class="w-full btn-gradient text-white font-bold py-3 px-6 rounded-xl shadow-lg flex items-center justify-center space-x-2 text-base">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Kirim Presensi Kehadiran</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. ADMIN DASHBOARD & MANAGEMENT -->
+    <section id="viewAdminDashboard" class="hidden space-y-6 no-print">
+      
+      <!-- ADMIN NAVIGATION TABS -->
+      <div class="flex items-center space-x-2 overflow-x-auto pb-2 border-b border-slate-200">
+        <button onclick="switchAdminTab('stats')" id="tabStats" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm">
+          <i class="fa-solid fa-chart-pie mr-1"></i> Dashboard Stats
+        </button>
+        <button onclick="switchAdminTab('database')" id="tabDatabase" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+          <i class="fa-solid fa-database mr-1"></i> Laporan Peserta
+        </button>
+        <button onclick="switchAdminTab('events')" id="tabEvents" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+          <i class="fa-solid fa-calendar-days mr-1"></i> Kelola Event
+        </button>
+        <button onclick="switchAdminTab('announcements')" id="tabAnnouncements" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+          <i class="fa-solid fa-bullhorn mr-1"></i> Pengumuman
+        </button>
+        <button onclick="openBukuKenanganView()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm ml-auto shrink-0">
+          <i class="fa-solid fa-book-open mr-1"></i> Buku Kehadiran PDF
+        </button>
+      </div>
+
+      <!-- FILTER EVENT GLOBAL FOR ADMIN -->
+      <div class="glass-card p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-filter text-teal-600"></i>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Filter Event:</span>
+        </div>
+        <select id="adminFilterEvent" onchange="reloadAdminData()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white">
+          <option value="ALL">-- Semua Event --</option>
+        </select>
+      </div>
+
+      <!-- TAB CONTENT 1: STATS -->
+      <div id="subTabStats" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Total Card -->
+          <div class="glass-card p-5 rounded-2xl border-l-4 border-l-sky-500">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-xs font-bold text-slate-500 uppercase">Total Terdaftar</p>
+                <h3 id="statTotal" class="text-2xl font-extrabold text-slate-800 mt-1">0</h3>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-users"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hadir Card -->
+          <div class="glass-card p-5 rounded-2xl border-l-4 border-l-teal-500">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-xs font-bold text-slate-500 uppercase">Hadir</p>
+                <h3 id="statHadir" class="text-2xl font-extrabold text-teal-600 mt-1">0</h3>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-user-check"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ijin Card -->
+          <div class="glass-card p-5 rounded-2xl border-l-4 border-l-amber-500">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-xs font-bold text-slate-500 uppercase">Ijin Tidak Hadir</p>
+                <h3 id="statIjin" class="text-2xl font-extrabold text-amber-600 mt-1">0</h3>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-user-clock"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB CONTENT 2: DATABASE PESERTA & WHATSAPP -->
+      <div id="subTabDatabase" class="hidden space-y-4">
+        <div class="glass-card p-4 rounded-xl flex flex-col md:flex-row gap-3 justify-between items-center">
+          <div class="relative w-full md:w-72">
+            <input type="text" id="adminSearchQuery" onkeyup="debounceSearch()" placeholder="Cari Nama / No WA / Profesi..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          </div>
+        </div>
+
+        <!-- Table Desktop / Responsive Card List Mobile -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Foto</th>
+                  <th class="p-3">Nama & Gender</th>
+                  <th class="p-3">Pekerjaan</th>
+                  <th class="p-3">Kontak WA</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3">Waktu</th>
+                  <th class="p-3 text-center">Aksi WA</th>
+                </tr>
+              </thead>
+              <tbody id="tablePresensiBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                <!-- Injected Dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="p-3 bg-slate-50 flex items-center justify-between border-t border-slate-200">
+            <span id="paginationInfo" class="text-xs text-slate-500">Menampilkan 0 dari 0</span>
+            <div class="flex space-x-1">
+              <button onclick="changePage(-1)" id="btnPrevPage" class="px-3 py-1 rounded-lg border border-slate-300 text-xs bg-white hover:bg-slate-100 disabled:opacity-50">Prev</button>
+              <button onclick="changePage(1)" id="btnNextPage" class="px-3 py-1 rounded-lg border border-slate-300 text-xs bg-white hover:bg-slate-100 disabled:opacity-50">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB CONTENT 3: KELOLA EVENT -->
+      <div id="subTabEvents" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-slate-800 text-sm">Daftar Event Acara</h3>
+          <button onclick="openModalEvent()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">
+            <i class="fa-solid fa-plus mr-1"></i> Tambah Event
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="eventCardList">
+          <!-- Injected dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB CONTENT 4: KELOLA PENGUMUMAN -->
+      <div id="subTabAnnouncements" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-slate-800 text-sm">Kelola Informasi & Pengumuman</h3>
+          <button onclick="openModalAnnouncement()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">
+            <i class="fa-solid fa-plus mr-1"></i> Buat Pengumuman
+          </button>
+        </div>
+
+        <div class="space-y-3" id="announcementAdminList">
+          <!-- Injected dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3. BUKU KENANGAN PRINT / PDF VIEW -->
+    <section id="viewBukuKenangan" class="hidden space-y-6">
+      <div class="no-print flex items-center justify-between glass-card p-4 rounded-xl">
+        <button onclick="closeBukuKenanganView()" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Kembali
+        </button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 shadow-md">
+          <i class="fa-solid fa-print mr-1"></i> Cetak / Simpan PDF
+        </button>
+      </div>
+
+      <!-- Print Content Container -->
+      <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-center border-b-2 border-slate-800 pb-4 mb-6">
+          <h2 class="text-2xl font-black uppercase text-slate-900 tracking-wider">BUKU KENANGAN PESERTA</h2>
+          <p id="bukuEventTitle" class="text-sm font-bold text-teal-700 mt-1">Event: Rapat Koordinasi</p>
+          <p class="text-xs text-slate-500 mt-0.5">Dokumen Resmi Kehadiran & Profil Peserta Rapat</p>
+        </div>
+
+        <div id="bukuGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Cards injected dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-6 py-2 flex justify-around items-center z-20 md:hidden no-print">
+    <button onclick="switchMainView('form')" id="navBtnForm" class="flex flex-col items-center text-teal-600">
+      <i class="fa-solid fa-pen-to-square text-lg"></i>
+      <span class="text-[10px] font-bold mt-1">Presensi</span>
+    </button>
+    <button onclick="openLoginModal()" id="navBtnAdmin" class="flex flex-col items-center text-slate-400">
+      <i class="fa-solid fa-user-shield text-lg"></i>
+      <span class="text-[10px] font-bold mt-1">Admin</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: LOGIN ADMIN -->
+  <div id="modalLogin" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-800 text-sm flex items-center">
+          <i class="fa-solid fa-lock text-teal-600 mr-2"></i> Login Area Admin
+        </h3>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Username</label>
+          <input type="text" id="loginUser" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+          <input type="password" id="loginPass" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+        </div>
+        <div class="flex space-x-2 pt-2">
+          <button type="button" onclick="closeLoginModal()" class="w-1/2 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+          <button type="submit" class="w-1/2 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EVENT FORM -->
+  <div id="modalEvent" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-800 text-sm" id="modalEventTitle">Tambah Event</h3>
+        <button onclick="closeModalEvent()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSaveEvent(event)" class="space-y-3">
+        <input type="hidden" id="eventModalId">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nama Event Acara</label>
+          <input type="text" id="eventModalNama" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Pelaksanaan</label>
+          <input type="text" id="eventModalTanggal" placeholder="DD/MM/YYYY" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Status Event</label>
+          <select id="eventModalStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="Aktif">Aktif</option>
+            <option value="Non-Aktif">Non-Aktif</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Deskripsi Singkat</label>
+          <textarea id="eventModalDeskripsi" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+        </div>
+        <div class="flex space-x-2 pt-2">
+          <button type="button" onclick="closeModalEvent()" class="w-1/2 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+          <button type="submit" class="w-1/2 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">Simpan Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ANNOUNCEMENT FORM -->
+  <div id="modalAnnouncement" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-800 text-sm">Kelola Pengumuman</h3>
+        <button onclick="closeModalAnnouncement()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSaveAnnouncement(event)" class="space-y-3">
+        <input type="hidden" id="annModalId">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Judul Pengumuman</label>
+          <input type="text" id="annModalJudul" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Isi Pengumuman</label>
+          <textarea id="annModalIsi" rows="3" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Status Pengumuman</label>
+          <select id="annModalStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="Aktif">Aktif Tampilkan</option>
+            <option value="Sembunyikan">Sembunyikan</option>
+          </select>
+        </div>
+        <div class="flex space-x-2 pt-2">
+          <button type="button" onclick="closeModalAnnouncement()" class="w-1/2 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+          <button type="submit" class="w-1/2 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastNotification" class="fixed top-5 right-5 z-50 transform translate-x-full transition-transform duration-300 max-w-xs bg-slate-800 text-white p-4 rounded-xl shadow-lg border-l-4 border-l-teal-400 text-xs flex items-center space-x-3">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-teal-400 text-base"></i>
+    <span id="toastText">Notifikasi Sistem</span>
+  </div>
+
+  <!-- FRONTEND SCRIPT ENGINE -->
+  <script>
+    // State App
+    let currentUser = null;
+    let compressedFotoBase64 = '';
+    let currentPage = 1;
+    const pageLimit = 10;
+    let searchDebounceTimer = null;
+
+    // Initialization
+    document.addEventListener("DOMContentLoaded", function() {
+      loadPublicData();
+    });
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toastNotification");
+      const icon = document.getElementById("toastIcon");
+      const text = document.getElementById("toastText");
+
+      text.innerText = message;
+      if (isError) {
+        toast.className = toast.className.replace("border-l-teal-400", "border-l-red-500");
+        icon.className = "fa-solid fa-triangle-exclamation text-red-500 text-base";
+      } else {
+        toast.className = toast.className.replace("border-l-red-500", "border-l-teal-400");
+        icon.className = "fa-solid fa-circle-check text-teal-400 text-base";
+      }
+
+      toast.classList.remove("translate-x-full");
+      setTimeout(() => {
+        toast.classList.add("translate-x-full");
+      }, 3500);
+    }
+
+    // Smart Fallback Handling for Google Drive & External Images
+    function handleImageError(imgEl, name, originalUrl) {
+      if (!imgEl.dataset.fallbackTried) {
+        imgEl.dataset.fallbackTried = '1';
+        // Extract Google Drive ID if present
+        const match = (originalUrl || '').match(/\/d\/([a-zA-Z0-9_-]+)/) || (originalUrl || '').match(/id=([a-zA-Z0-9_-]+)/);
+        if (match && match[1]) {
+          // Attempt direct Drive view link
+          imgEl.src = 'https://drive.google.com/uc?export=view&id=' + match[1];
+          return;
+        }
+      }
+      // Ultimate Fallback to UI-Avatars
+      const safeName = encodeURIComponent(name || 'Peserta');
+      imgEl.src = 'https://ui-avatars.com/api/?name=' + safeName + '&background=0d9488&color=fff&size=200';
+    }
+
+    function escapeQuotes(str) {
+      return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // Load Public Events & Announcements
+    function loadPublicData() {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res.success) {
+              renderEventDropdowns(res.events);
+              renderAnnouncementsPublic(res.announcements);
+            }
+          })
+          .getPublicData();
+      } else {
+        // Fallback dummy for local preview
+        const mockEvents = [
+          { id: 'EVT-001', nama: 'Rapat Koordinasi Tahunan 2026', tanggal: '15/09/2026', status: 'Aktif' }
+        ];
+        const mockAnn = [
+          { id: 'ANN-001', judul: 'Selamat Datang Peserta Rapat', isi: 'Harap mengisi form presensi dan melengkapi foto profil.' }
+        ];
+        renderEventDropdowns(mockEvents);
+        renderAnnouncementsPublic(mockAnn);
+      }
+    }
+
+    function renderEventDropdowns(events) {
+      const inputSelect = document.getElementById("inputEventId");
+      const adminSelect = document.getElementById("adminFilterEvent");
+      
+      inputSelect.innerHTML = '<option value="">-- Pilih Event --</option>';
+      adminSelect.innerHTML = '<option value="ALL">-- Semua Event --</option>';
+
+      events.forEach(ev => {
+        const opt = document.createElement("option");
+        opt.value = ev.id;
+        opt.textContent = ev.nama + ' (' + ev.tanggal + ')';
+        inputSelect.appendChild(opt);
+
+        const optAdmin = document.createElement("option");
+        optAdmin.value = ev.id;
+        optAdmin.textContent = ev.nama;
+        adminSelect.appendChild(optAdmin);
+      });
+    }
+
+    function renderAnnouncementsPublic(anns) {
+      const container = document.getElementById("announcementContainer");
+      if (!anns || anns.length === 0) {
+        container.classList.add("hidden");
+        return;
+      }
+      container.classList.remove("hidden");
+      let html = '';
+      anns.forEach(a => {
+        html += '<div class="glass-card p-4 rounded-xl border-l-4 border-l-teal-500 flex items-start space-x-3">';
+        html += '  <i class="fa-solid fa-bullhorn text-teal-600 text-lg mt-0.5"></i>';
+        html += '  <div>';
+        html += '    <h4 class="font-bold text-xs text-slate-800">' + a.judul + '</h4>';
+        html += '    <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">' + a.isi + '</p>';
+        html += '  </div>';
+        html += '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    // Image Upload & Compression
+    function handleImagePreview(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          
+          const maxWidth = 500;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+
+          compressedFotoBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          
+          const previewImg = document.getElementById('imgPreview');
+          previewImg.src = compressedFotoBase64;
+          document.getElementById('previewContainer').classList.remove('hidden');
+        };
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Handle Submit Form Presensi
+    function handlePresensiSubmit(e) {
+      e.preventDefault();
+
+      if (!compressedFotoBase64) {
+        showToast("Mohon upload foto profil Anda!", true);
+        return;
+      }
+
+      const btn = document.getElementById("btnSubmitPresensi");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span> Menyimpan Presensi...</span>';
+
+      const payload = {
+        eventId: document.getElementById("inputEventId").value,
+        nama: document.getElementById("inputNama").value,
+        tanggalLahir: document.getElementById("inputTanggalLahir").value,
+        gender: document.getElementById("inputGender").value,
+        noWa: document.getElementById("inputNoWa").value,
+        alamat: document.getElementById("inputAlamat").value,
+        rt: document.getElementById("inputRT").value,
+        rw: document.getElementById("inputRW").value,
+        pekerjaan: document.getElementById("inputPekerjaan").value,
+        aktivitasSosial: document.getElementById("inputAktivitas").value,
+        pesanKesan: document.getElementById("inputPesanKesan").value,
+        statusKehadiran: document.querySelector('input[name="statusKehadiran"]:checked').value,
+        fotoBase64: compressedFotoBase64
+      };
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span> Kirim Presensi Kehadiran</span>';
+
+            if (res.success) {
+              showToast("Presensi berhasil dikirim!");
+              document.getElementById("formPresensi").reset();
+              document.getElementById("previewContainer").classList.add("hidden");
+              compressedFotoBase64 = '';
+            } else {
+              showToast(res.message || "Gagal menyimpan presensi", true);
+            }
+          })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span> Kirim Presensi Kehadiran</span>';
+            showToast("Terjadi kesalahan: " + err, true);
+          })
+          .submitPresensi(payload);
+      } else {
+        // Mock fallback
+        setTimeout(function() {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span> Kirim Presensi Kehadiran</span>';
+          showToast("Presensi Berhasil (Mode Preview Canvas)");
+          document.getElementById("formPresensi").reset();
+          document.getElementById("previewContainer").classList.add("hidden");
+          compressedFotoBase64 = '';
+        }, 1000);
+      }
+    }
+
+    // Modal Admin Login
+    function openLoginModal() {
+      if (currentUser) {
+        switchMainView('admin');
+        return;
+      }
+      document.getElementById("modalLogin").classList.remove("hidden");
+    }
+
+    function closeLoginModal() {
+      document.getElementById("modalLogin").classList.add("hidden");
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value;
+      const p = document.getElementById("loginPass").value;
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res.success) {
+              currentUser = res.user;
+              closeLoginModal();
+              document.getElementById("userInfo").classList.remove("hidden");
+              document.getElementById("btnAdminToggle").innerHTML = '<i class="fa-solid fa-chart-line mr-1"></i> Dashboard';
+              switchMainView('admin');
+              showToast("Login Berhasil! Selamat datang, " + currentUser.nama);
+            } else {
+              showToast(res.message, true);
+            }
+          })
+          .loginAdmin(u, p);
+      } else {
+        // Preview mode login
+        currentUser = { username: 'admin', nama: 'Administrator Preview' };
+        closeLoginModal();
+        document.getElementById("userInfo").classList.remove("hidden");
+        document.getElementById("btnAdminToggle").innerHTML = '<i class="fa-solid fa-chart-line mr-1"></i> Dashboard';
+        switchMainView('admin');
+        showToast("Login Admin Preview Mode");
+      }
+    }
+
+    // View Routing
+    function switchMainView(view) {
+      const viewForm = document.getElementById("viewPresensiForm");
+      const viewAdmin = document.getElementById("viewAdminDashboard");
+      const viewBuku = document.getElementById("viewBukuKenangan");
+      const navBtnForm = document.getElementById("navBtnForm");
+      const navBtnAdmin = document.getElementById("navBtnAdmin");
+
+      if (view === 'admin') {
+        viewForm.classList.add("hidden");
+        viewAdmin.classList.remove("hidden");
+        viewBuku.classList.add("hidden");
+        if (navBtnForm) navBtnForm.className = "flex flex-col items-center text-slate-400";
+        if (navBtnAdmin) navBtnAdmin.className = "flex flex-col items-center text-teal-600";
+        reloadAdminData();
+      } else if (view === 'buku') {
+        viewForm.classList.add("hidden");
+        viewAdmin.classList.add("hidden");
+        viewBuku.classList.remove("hidden");
+      } else {
+        viewForm.classList.remove("hidden");
+        viewAdmin.classList.add("hidden");
+        viewBuku.classList.add("hidden");
+        if (navBtnForm) navBtnForm.className = "flex flex-col items-center text-teal-600";
+        if (navBtnAdmin) navBtnAdmin.className = "flex flex-col items-center text-slate-400";
+      }
+    }
+
+    // Admin Sub Tabs Switching
+    function switchAdminTab(subTab) {
+      const tabs = ['stats', 'database', 'events', 'announcements'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        const view = document.getElementById('subTab' + t.charAt(0).toUpperCase() + t.slice(1));
+        
+        if (t === subTab) {
+          btn.className = "admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm";
+          view.classList.remove("hidden");
+        } else {
+          btn.className = "admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
+          view.classList.add("hidden");
+        }
+      });
+    }
+
+    // Reload Data Admin Dashboard
+    function reloadAdminData() {
+      const filterEv = document.getElementById("adminFilterEvent").value;
+      const search = document.getElementById("adminSearchQuery").value;
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res.success) {
+              // Update Stats Cards
+              document.getElementById("statTotal").innerText = res.stats.total;
+              document.getElementById("statHadir").innerText = res.stats.hadir;
+              document.getElementById("statIjin").innerText = res.stats.ijin;
+
+              // Render Table Data
+              renderPresensiTable(res.data, res.total);
+            }
+          })
+          .getPresensiDataPaginated(filterEv, search, currentPage, pageLimit);
+
+        // Fetch Events & Announcements for tabs
+        google.script.run.withSuccessHandler(res => { if(res.success) renderEventAdminList(res.events); }).getAllEventsAdmin();
+        google.script.run.withSuccessHandler(res => { if(res.success) renderAnnouncementAdminList(res.announcements); }).getAllAnnouncementsAdmin();
+      } else {
+        // Preview Mock Data
+        document.getElementById("statTotal").innerText = 2;
+        document.getElementById("statHadir").innerText = 2;
+        document.getElementById("statIjin").innerText = 0;
+
+        const mockData = [
+          {
+            presensiId: 'PRES-20260915-0001',
+            nama: 'Budi Santoso',
+            gender: 'Laki-Laki',
+            pekerjaan: 'Wiraswasta',
+            noWa: '081234567890',
+            statusKehadiran: 'Hadir',
+            timestamp: '15/09/2026 09:00:00',
+            fotoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop'
+          }
+        ];
+        renderPresensiTable(mockData, 1);
+      }
+    }
+
+    function debounceSearch() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        currentPage = 1;
+        reloadAdminData();
+      }, 300);
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      if (currentPage < 1) currentPage = 1;
+      reloadAdminData();
+    }
+
+    function renderPresensiTable(data, totalCount) {
+      const tbody = document.getElementById("tablePresensiBody");
+      const info = document.getElementById("paginationInfo");
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data peserta terdaftar.</td></tr>';
+        info.innerText = "Menampilkan 0 dari 0";
+        return;
+      }
+
+      let html = '';
+      data.forEach(item => {
+        const waClean = (item.noWa || '').replace(/[^0-9]/g, '');
+        const waUrl = 'https://wa.me/' + (waClean.startsWith('0') ? '62' + waClean.slice(1) : waClean);
+        const statusBadge = item.statusKehadiran === 'Hadir' 
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">Hadir</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">Ijin</span>';
+        
+        const escapedNama = escapeQuotes(item.nama);
+        const escapedUrl = escapeQuotes(item.fotoUrl);
+
+        html += '<tr class="hover:bg-slate-50/80 transition">';
+        html += '  <td class="p-3"><img src="' + item.fotoUrl + '" onerror="handleImageError(this, \'' + escapedNama + '\', \'' + escapedUrl + '\')" class="w-9 h-11 object-cover rounded-md border border-slate-200"></td>';
+        html += '  <td class="p-3"><div class="font-bold text-slate-800">' + item.nama + '</div><div class="text-[10px] text-slate-400">' + item.gender + '</div></td>';
+        html += '  <td class="p-3 text-slate-600">' + (item.pekerjaan || '-') + '</td>';
+        html += '  <td class="p-3 font-semibold text-slate-700">' + item.noWa + '</td>';
+        html += '  <td class="p-3">' + statusBadge + '</td>';
+        html += '  <td class="p-3 text-[10px] text-slate-500">' + item.timestamp + '</td>';
+        html += '  <td class="p-3 text-center"><a href="' + waUrl + '" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-bold text-[10px] hover:bg-emerald-600 inline-flex items-center space-x-1"><i class="fa-brands fa-whatsapp"></i><span>Chat</span></a></td>';
+        html += '</tr>';
+      });
+
+      tbody.innerHTML = html;
+
+      const start = (currentPage - 1) * pageLimit + 1;
+      const end = Math.min(currentPage * pageLimit, totalCount);
+      info.innerText = 'Menampilkan ' + start + '-' + end + ' dari ' + totalCount;
+
+      document.getElementById("btnPrevPage").disabled = (currentPage === 1);
+      document.getElementById("btnNextPage").disabled = (end >= totalCount);
+    }
+
+    function renderEventAdminList(events) {
+      const container = document.getElementById("eventCardList");
+      if (!events || events.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 col-span-2">Belum ada data event.</p>';
+        return;
+      }
+
+      let html = '';
+      events.forEach(ev => {
+        const badge = ev.statusActive === 'Aktif'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">Aktif</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Non-Aktif</span>';
+
+        html += '<div class="glass-card p-4 rounded-xl space-y-2 border border-slate-200">';
+        html += '  <div class="flex justify-between items-start">';
+        html += '    <h4 class="font-bold text-sm text-slate-800">' + ev.namaEvent + '</h4>';
+        html += '    ' + badge;
+        html += '  </div>';
+        html += '  <p class="text-xs text-slate-500"><i class="fa-regular fa-calendar mr-1"></i> ' + ev.tanggal + '</p>';
+        html += '  <p class="text-xs text-slate-600 line-clamp-2">' + (ev.description || '-') + '</p>';
+        html += '  <div class="pt-2 border-t border-slate-100 text-right">';
+        html += '    <button onclick="editEventModal(\'' + ev.eventId + '\', \'' + ev.namaEvent + '\', \'' + ev.tanggal + '\', \'' + ev.statusActive + '\', \'' + (ev.description || '') + '\')" class="text-xs text-teal-600 font-bold hover:underline"><i class="fa-solid fa-pen-to-square mr-1"></i> Edit Event</button>';
+        html += '  </div>';
+        html += '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    function renderAnnouncementAdminList(anns) {
+      const container = document.getElementById("announcementAdminList");
+      if (!anns || anns.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">Belum ada pengumuman.</p>';
+        return;
+      }
+
+      let html = '';
+      anns.forEach(a => {
+        html += '<div class="glass-card p-4 rounded-xl flex items-center justify-between border border-slate-200">';
+        html += '  <div>';
+        html += '    <div class="flex items-center space-x-2">';
+        html += '      <h4 class="font-bold text-xs text-slate-800">' + a.judul + '</h4>';
+        html += '      <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">' + a.status + '</span>';
+        html += '    </div>';
+        html += '    <p class="text-xs text-slate-500 mt-1">' + a.isi + '</p>';
+        html += '  </div>';
+        html += '  <button onclick="editAnnouncementModal(\'' + a.id + '\', \'' + a.judul + '\', \'' + a.isi + '\', \'' + a.status + '\')" class="text-xs text-teal-600 font-bold hover:underline shrink-0 ml-4">Edit</button>';
+        html += '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    // Modal Events Actions
+    function openModalEvent() {
+      document.getElementById("eventModalId").value = '';
+      document.getElementById("eventModalNama").value = '';
+      document.getElementById("eventModalTanggal").value = '';
+      document.getElementById("eventModalStatus").value = 'Aktif';
+      document.getElementById("eventModalDeskripsi").value = '';
+      document.getElementById("modalEventTitle").innerText = 'Tambah Event Baru';
+      document.getElementById("modalEvent").classList.remove("hidden");
+    }
+
+    function editEventModal(id, nama, tgl, status, desc) {
+      document.getElementById("eventModalId").value = id;
+      document.getElementById("eventModalNama").value = nama;
+      document.getElementById("eventModalTanggal").value = tgl;
+      document.getElementById("eventModalStatus").value = status;
+      document.getElementById("eventModalDeskripsi").value = desc;
+      document.getElementById("modalEventTitle").innerText = 'Edit Event Acara';
+      document.getElementById("modalEvent").classList.remove("hidden");
+    }
+
+    function closeModalEvent() {
+      document.getElementById("modalEvent").classList.add("hidden");
+    }
+
+    function handleSaveEvent(e) {
+      e.preventDefault();
+      const payload = {
+        eventId: document.getElementById("eventModalId").value,
+        namaEvent: document.getElementById("eventModalNama").value,
+        tanggal: document.getElementById("eventModalTanggal").value,
+        statusActive: document.getElementById("eventModalStatus").value,
+        description: document.getElementById("eventModalDeskripsi").value
+      };
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (res.success) {
+              showToast("Event berhasil disimpan!");
+              closeModalEvent();
+              loadPublicData();
+              reloadAdminData();
+            } else {
+              showToast(res.message, true);
+            }
+          })
+          .saveEventData(payload);
+      } else {
+        closeModalEvent();
+        showToast("Event Tersimpan (Preview Mode)");
+      }
+    }
+
+    // Modal Announcement Actions
+    function openModalAnnouncement() {
+      document.getElementById("annModalId").value = '';
+      document.getElementById("annModalJudul").value = '';
+      document.getElementById("annModalIsi").value = '';
+      document.getElementById("annModalStatus").value = 'Aktif';
+      document.getElementById("modalAnnouncement").classList.remove("hidden");
+    }
+
+    function editAnnouncementModal(id, judul, isi, status) {
+      document.getElementById("annModalId").value = id;
+      document.getElementById("annModalJudul").value = judul;
+      document.getElementById("annModalIsi").value = isi;
+      document.getElementById("annModalStatus").value = status;
+      document.getElementById("modalAnnouncement").classList.remove("hidden");
+    }
+
+    function closeModalAnnouncement() {
+      document.getElementById("modalAnnouncement").classList.add("hidden");
+    }
+
+    function handleSaveAnnouncement(e) {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById("annModalId").value,
+        judul: document.getElementById("annModalJudul").value,
+        isi: document.getElementById("annModalIsi").value,
+        status: document.getElementById("annModalStatus").value
+      };
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (res.success) {
+              showToast("Pengumuman berhasil disimpan!");
+              closeModalAnnouncement();
+              loadPublicData();
+              reloadAdminData();
+            } else {
+              showToast(res.message, true);
+            }
+          })
+          .saveAnnouncementData(payload);
+      } else {
+        closeModalAnnouncement();
+        showToast("Pengumuman Tersimpan (Preview Mode)");
+      }
+    }
+
+    // Buku Kenangan PDF Generation View
+    function openBukuKenanganView() {
+      const selectedEvent = document.getElementById("adminFilterEvent").value;
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (res.success) {
+              renderBukuKenanganGrid(res.list, res.eventName);
+              switchMainView('buku');
+            }
+          })
+          .getBukuKenanganData(selectedEvent);
+      } else {
+        const mockList = [
+          {
+            nama: 'Budi Santoso',
+            gender: 'Laki-Laki',
+            tanggalLahir: '1988-05-12',
+            pekerjaan: 'Wiraswasta',
+            alamat: 'Jl. Merdeka No. 12',
+            rt: '01',
+            rw: '05',
+            noWa: '081234567890',
+            aktivitasSosial: 'Pengurus Remaja Masjid',
+            pesanKesan: 'Acara tertata dengan sangat baik.',
+            fotoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop'
+          }
+        ];
+        renderBukuKenanganGrid(mockList, "Rapat Koordinasi Preview");
+        switchMainView('buku');
+      }
+    }
+
+    function closeBukuKenanganView() {
+      switchMainView('admin');
+    }
+
+    function renderBukuKenanganGrid(list, eventName) {
+      document.getElementById("bukuEventTitle").innerText = 'Event: ' + eventName;
+      const grid = document.getElementById("bukuGrid");
+
+      if (!list || list.length === 0) {
+        grid.innerHTML = '<p class="text-center text-xs text-slate-400 col-span-2 py-8">Tidak ada peserta pada event ini.</p>';
+        return;
+      }
+
+      let html = '';
+      list.forEach(p => {
+        const escapedNama = escapeQuotes(p.nama);
+        const escapedUrl = escapeQuotes(p.fotoUrl);
+
+        html += '<div class="buku-card p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex space-x-4 items-start shadow-sm">';
+        html += '  <img src="' + p.fotoUrl + '" onerror="handleImageError(this, \'' + escapedNama + '\', \'' + escapedUrl + '\')" class="w-24 h-32 object-cover rounded-lg border-2 border-white shadow-sm shrink-0">';
+        html += '  <div class="space-y-1 text-xs text-slate-700 flex-1">';
+        html += '    <h3 class="font-extrabold text-sm text-slate-900 border-b border-slate-200 pb-1">' + p.nama + '</h3>';
+        html += '    <p><span class="font-semibold text-slate-500">TTL:</span> ' + (p.tanggalLahir || '-') + ' (' + p.gender + ')</p>';
+        html += '    <p><span class="font-semibold text-slate-500">No. HP / WA:</span> ' + (p.noWa || '-') + '</p>';
+        html += '    <p><span class="font-semibold text-slate-500">Pekerjaan:</span> ' + p.pekerjaan + '</p>';
+        html += '    <p><span class="font-semibold text-slate-500">Alamat:</span> ' + p.alamat + ' RT ' + p.rt + '/RW ' + p.rw + '</p>';
+        html += '    <p><span class="font-semibold text-slate-500">Aktivitas:</span> ' + (p.aktivitasSosial || '-') + '</p>';
+        html += '    <p class="italic text-[11px] text-teal-800 bg-teal-50 p-1.5 rounded-lg border border-teal-100 mt-2">"' + (p.pesanKesan || 'Tidak ada pesan.') + '"</p>';
+        html += '  </div>';
+        html += '</div>';
+      });
+
+      grid.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
